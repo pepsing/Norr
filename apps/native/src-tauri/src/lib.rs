@@ -1028,6 +1028,28 @@ async fn run_cli(arguments: &[String]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(mobile)]
+fn start_mobile_services(app: &tauri::AppHandle) -> Result<()> {
+    static START: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = START.lock().map_err(|_| "车辆服务初始化未完成")?;
+    if app.try_state::<VehicleService>().is_some() {
+        return Ok(());
+    }
+    let login = norr_vehicle_core::auth::PhoneLogin::new()?;
+    let path = platform::data_directory()?.join("vehicle-history.json");
+    #[cfg(target_os = "ios")]
+    let service = vehicle_service::ios_service(path)?;
+    #[cfg(all(target_os = "android", feature = "polestar4"))]
+    let path = account_history_path(path, credentials::load_session()?.as_ref(), true)?;
+    #[cfg(target_os = "android")]
+    let service = std::sync::Arc::new(Mutex::new(load_backend(path)?));
+    app.manage(Mutex::new(login));
+    app.manage(Notify::new());
+    app.manage(service);
+    tauri::async_runtime::spawn(collect_in_background(app.clone()));
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(desktop)]
@@ -1088,13 +1110,11 @@ pub fn run() {
             if app.config().identifier != credentials::storage_namespace() {
                 return Err("应用标识与凭据存储不匹配，请重新构建安装包".into());
             }
+            #[cfg(desktop)]
             let path = platform::data_directory()
                 .map_err(std::io::Error::other)?
                 .join("vehicle-history.json");
-            #[cfg(all(
-                feature = "polestar4",
-                any(target_os = "macos", target_os = "windows", target_os = "android")
-            ))]
+            #[cfg(all(feature = "polestar4", desktop))]
             let path = account_history_path(
                 path,
                 credentials::load_session()
@@ -1103,15 +1123,12 @@ pub fn run() {
                 true,
             )
             .map_err(std::io::Error::other)?;
-            #[cfg(target_os = "ios")]
-            let service = vehicle_service::ios_service(path).map_err(std::io::Error::other)?;
-            #[cfg(not(target_os = "ios"))]
+            #[cfg(desktop)]
             let backend = load_backend(path).map_err(std::io::Error::other)?;
             #[cfg(desktop)]
             let launch_at_login = backend.history.settings.launch_at_login;
-            #[cfg(not(target_os = "ios"))]
-            let service = std::sync::Arc::new(Mutex::new(backend));
-            app.manage(service);
+            #[cfg(desktop)]
+            app.manage(std::sync::Arc::new(Mutex::new(backend)));
             #[cfg(target_os = "ios")]
             siri::initialize(app.handle().clone());
             #[cfg(all(target_os = "ios", feature = "p4-field-test"))]
@@ -1119,7 +1136,9 @@ pub fn run() {
                 option_env!("NORR_P4_PARTNER_CLIENT_ID"),
                 None,
             ));
+            #[cfg(desktop)]
             app.manage(Notify::new());
+            #[cfg(desktop)]
             app.manage(Mutex::new(
                 norr_vehicle_core::auth::PhoneLogin::new().map_err(std::io::Error::other)?,
             ));
@@ -1169,7 +1188,13 @@ pub fn run() {
                     })
                     .build(app)?;
             }
+            #[cfg(desktop)]
             tauri::async_runtime::spawn(collect_in_background(app.handle().clone()));
+            // Tauri panics on setup errors. Protected storage may be unavailable during a background launch.
+            #[cfg(mobile)]
+            if start_mobile_services(app.handle()).is_err() {
+                eprintln!("移动端车辆服务尚未就绪，将在下一次请求时重试");
+            }
             Ok(())
         })
         .on_window_event(|_window, _event| {
@@ -1184,6 +1209,16 @@ pub fn run() {
             }
         })
         .invoke_handler(|invoke| {
+            #[cfg(mobile)]
+            if invoke.message.webview_ref().label() == "main" {
+                let app = invoke.message.webview_ref().app_handle();
+                if app.try_state::<VehicleService>().is_none() {
+                    if let Err(error) = start_mobile_services(app) {
+                        invoke.resolver.reject(error);
+                        return true;
+                    }
+                }
+            }
             #[cfg(all(
                 target_os = "ios",
                 not(any(feature = "p4-field-test", feature = "polestar4-test"))

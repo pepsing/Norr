@@ -68,6 +68,10 @@ struct WatchAuthorization: Codable {
 
     var validUntil: Double { min(expiresAt, xchanger?.expiresAt ?? expiresAt) }
 
+    func acceptsArtwork(from grant: WatchAuthorization) -> Bool {
+        !accessToken.isEmpty && version == grant.version && account == grant.account && vin == grant.vin
+    }
+
     var isValid: Bool {
         guard version.isFinite, version > 0, expiresAt.isFinite else { return false }
         if accessToken.isEmpty { return account.isEmpty && vin.isEmpty && expiresAt == 0 }

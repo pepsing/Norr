@@ -324,6 +324,36 @@ mod ios_tests {
     }
 
     #[test]
+    fn mobile_service_retries_unreadable_history_without_overwriting_it() {
+        let root = std::env::temp_dir().join(format!("norr-retry-{}", uuid::Uuid::new_v4()));
+        let path = root.join("vehicle-history.json");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(&path, b"invalid").unwrap();
+        let slot = IosServiceSlot::default();
+        assert!(slot
+            .get(path.clone(), || crate::load_backend(path.clone()))
+            .is_err());
+        assert!(slot.service.get().is_none());
+        assert_eq!(std::fs::read(&path).unwrap(), b"invalid");
+        assert!(!root.join("history.sqlite3").exists());
+
+        std::fs::write(
+            &path,
+            serde_json::to_vec(&crate::History::default()).unwrap(),
+        )
+        .unwrap();
+        let service = slot
+            .get(path.clone(), || crate::load_backend(path.clone()))
+            .unwrap();
+        let same = slot
+            .get(path, || panic!("must not reopen history"))
+            .unwrap();
+        assert!(Arc::ptr_eq(&service, &same));
+        drop((service, same, slot));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn siri_and_app_share_service_across_login_and_account_history_changes() {
         let root = std::env::temp_dir().join(format!("norr-ios-service-{}", uuid::Uuid::new_v4()));
         let path = root.join("vehicle-history.json");

@@ -10,6 +10,7 @@ private struct WatchSyncArguments: Decodable {
 final class WatchBridge: NSObject, WCSessionDelegate {
     static let shared = WatchBridge()
     private var pending: (Data, Bool, (Result<Void, Error>) -> Void)?
+    private var artwork: (vin: String, scope: String, url: URL, bytes: Data)?
 
     private override init() {
         super.init()
@@ -40,6 +41,33 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         NSError(domain: "NorrWatch", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
     }
 
+    func updateArtwork(vin: String, scope: String, url: URL) {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        if session.activationState == .activated && (!session.isPaired || !session.isWatchAppInstalled) { return }
+        if artwork?.url != url || artwork?.vin != vin || artwork?.scope != scope {
+            artwork = WatchSyncPolicy.thumbnail(url).map { (vin, scope, url, $0) }
+        }
+        sendArtworkIfNeeded(session)
+    }
+
+    private func thumbnail(for authorization: [String: Any]) -> Data? {
+        guard let artwork, WatchSyncPolicy.matches(authorization, vin: artwork.vin, scope: artwork.scope) else { return nil }
+        return artwork.bytes
+    }
+
+    private func sendArtworkIfNeeded(_ session: WCSession) {
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+              !UserDefaults.standard.bool(forKey: "watch.autoSyncDisabled") else { return }
+        var context = session.applicationContext
+        guard let data = context["norrAuthorization"] as? Data,
+              let authorization = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let bytes = thumbnail(for: authorization), context["norrArtwork"] as? Data != bytes else { return }
+        context["norrArtwork"] = bytes
+        do { try session.updateApplicationContext(context) }
+        catch { NSLog("NorrWatch: 车图将在下次同步时重试") }
+    }
+
     private func sendPending() {
         guard let (data, automatic, completion) = pending else { return }
         pending = nil
@@ -58,7 +86,14 @@ final class WatchBridge: NSObject, WCSessionDelegate {
             let version = max(Date().timeIntervalSince1970 * 1000, UserDefaults.standard.double(forKey: "watch.syncVersion") + 1)
             authorization["version"] = version
             let payload = try JSONSerialization.data(withJSONObject: authorization)
-            try WCSession.default.updateApplicationContext(["norrAuthorization": payload])
+            var context = ["norrAuthorization": payload]
+            context["norrArtwork"] = thumbnail(for: authorization)
+            do { try WCSession.default.updateApplicationContext(context) }
+            catch {
+                guard context["norrArtwork"] != nil else { throw error }
+                try WCSession.default.updateApplicationContext(["norrAuthorization": payload])
+            }
+            if (authorization["accessToken"] as? String)?.isEmpty == true { artwork = nil }
             UserDefaults.standard.set(version, forKey: "watch.syncVersion")
             if !automatic {
                 UserDefaults.standard.set((authorization["accessToken"] as? String)?.isEmpty == true,
@@ -76,6 +111,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
                 completion?(.failure(error))
             } else if activationState == .activated {
                 self.sendPending()
+                self.sendArtworkIfNeeded(session)
             }
         }
     }

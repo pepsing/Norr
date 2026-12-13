@@ -161,6 +161,13 @@ struct WatchRootView: View {
     }
   }
 
+  private func vehicleImage(_ data: WatchSnapshot) -> Image {
+    if !demo, data.vin == remote.cachedSnapshot?.vin, let artwork = remote.artwork {
+      return Image(uiImage: artwork)
+    }
+    return Image(data.vehicleService == "xchanger" ? "vehicle-p4" : "vehicle")
+  }
+
   private func overview(_ data: WatchSnapshot) -> some View {
     VStack(alignment: .leading, spacing: compact ? 2 : 4) {
       HStack {
@@ -170,9 +177,9 @@ struct WatchRootView: View {
         Label(lockLabel(data.locked), systemImage: data.locked == false ? "lock.open" : "lock")
           .font(.system(size: 10)).foregroundStyle(.secondary)
       }
-      Image(data.vehicleService == "xchanger" ? "vehicle-p4" : "vehicle").resizable().scaledToFill()
+      vehicleImage(data).resizable().scaledToFill()
         .frame(width: compact ? 110 : 150, height: compact ? 32 : 42).clipped()
-        .frame(maxWidth: .infinity).accessibilityLabel("白色 \(data.model)")
+        .frame(maxWidth: .infinity).accessibilityLabel(Text(data.model))
       Button {
         path.append(.charging)
       } label: {

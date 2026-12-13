@@ -686,6 +686,7 @@ export default function NativeApp({ onFieldLog, p4Logging = false }: { onFieldLo
   const exterior = snapshot?.readings.exterior;
   const body = exterior?.status === "success" ? exterior.value : null;
   const locked = body?.locked;
+  const trunkLocked = body?.trunkLocked;
   const lockLabel =
     locked === true ? "已锁车" : locked === false ? "已解锁" : "门锁状态未知";
   const climate = String(
@@ -1119,6 +1120,8 @@ export default function NativeApp({ onFieldLog, p4Logging = false }: { onFieldLo
             {page === "vehicle" && p4 && <P4OverviewView appearance={appearance}
               range={rangeKm === null ? "—" : valueText(rangeKm)} unit={rangeKm === null ? "" : "km"} battery={percent}
               locked={typeof locked === "boolean" ? locked : null}
+              trunkUnlocked={trunkLocked === false} tailgateOpen={tailgate === 1}
+              climateOn={active.climate} cleaningActive={active.cleaning}
               inside={valueText(numeric(snapshot, "climate", "interiorTemperature"), " °C", 1)}
               outside={valueText(numeric(snapshot, "climate", "exteriorTemperature"), " °C", 1)}
               climate={climateStates[climate] ?? "状态未知"} air={p4Air} cleaning={cleaningLabel}
@@ -1469,8 +1472,12 @@ export default function NativeApp({ onFieldLog, p4Logging = false }: { onFieldLo
               <div className="native-actions">{p4FindActions.map((action) => control(action, () => setVehicleSheet(null)))}</div>
             ) : vehicleSheet === "空调" ? <P4ClimateDetails snapshot={snapshot} activity={climateStates[climate] ?? "未知"} disabled={busy || !connected} onCommand={command => { setVehicleSheet(null); setError(""); setDialog(command); }} controls={control(climateAction, () => setVehicleSheet(null))} /> :
              vehicleSheet === "尾门" || vehicleSheet === "车锁" ? <>
-               <dl className="p4-body-states"><div><dt>{vehicleSheet === "车锁" ? "门锁状态" : "尾门位置"}</dt>
-                 <dd>{vehicleSheet === "车锁" ? lockLabel : tailgate === 1 ? "已打开" : tailgate === 2 ? "已关闭" : "状态未知"}</dd></div></dl>
+               <dl className="p4-body-states">
+                 {vehicleSheet === "车锁" ? <div><dt>门锁状态</dt><dd>{lockLabel}</dd></div> : <>
+                   <div><dt>锁止状态</dt><dd>{trunkLocked === true ? "已锁定" : trunkLocked === false ? "已解锁" : "状态未知"}</dd></div>
+                   <div><dt>尾门位置</dt><dd>{tailgate === 1 ? "已打开" : tailgate === 2 ? "已关闭" : "状态未知"}</dd></div>
+                 </>}
+               </dl>
                <p className="p4-action-note">{readingText(snapshot,"exterior",true)}</p>
                {vehicleSheet === "尾门" ? control("unlockTrunk", () => setVehicleSheet(null)) : typeof locked === "boolean" ? control(lockAction, () => setVehicleSheet(null)) : <OpeningStatus snapshot={snapshot}/>}
              </> :

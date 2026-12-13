@@ -19,9 +19,9 @@
 .p4-car .vehicle-artwork { position: absolute; inset: 0; height: 100%; width: 100%; min-height: 0; background: transparent; }
 .p4-car .vehicle-artwork img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .p4-stage-foot { border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); }
-.p4-shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line); }
-.p4-shortcuts button { min-height: 82px; display: grid; justify-items: center; align-content: center; gap: 7px; font-size: 13px; }
-.p4-shortcuts button + button { border-left: 1px solid var(--line); }
+.p4-shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.p4-shortcuts button { min-height: 82px; display: grid; justify-items: center; align-content: center; gap: 7px; font-size: 13px; background: var(--tile); }
+.p4-shortcuts button:focus-visible { outline-offset: -4px; }
 @media (hover: hover) {
   .p4-shortcuts button:hover, .p4-instruments button:hover, .p4-overview-rows button:hover { background: var(--tile-hover); }
 }
@@ -30,7 +30,9 @@
 .p4-section-title h2 { font-size: 23px; }
 .p4-instruments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-block: 1px solid var(--line); }
 .p4-instruments button { text-align: left; padding: 20px 0; display: grid; gap: 7px; }
-.p4-instruments button + button { border-left: 1px solid var(--line); padding-left: 20px; }
+.p4-instruments button + button { border-left: 1px solid var(--line); padding-left: min(8%, 20px); }
+.p4-instrument-status { transition: color 150ms; }
+.p4-instruments button[data-active="true"] .p4-instrument-status { color: var(--accent); }
 .p4-instruments strong { font-size: clamp(34px, 3.5vw, 49px); font-weight: 400; letter-spacing: -.055em; line-height: 1.12; }
 .p4-instruments em { font-size: 13px; font-style: normal; letter-spacing: 0; margin-left: 5px; }
 .p4-overview-rows { margin-top: 28px; }

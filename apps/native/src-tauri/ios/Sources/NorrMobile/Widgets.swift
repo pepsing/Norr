@@ -67,6 +67,12 @@ extension NorrPlugin {
       let portrait = try update.portraitPath.map { try storeImage($0, extension: "webp") }
       let record = WidgetRecord(data: data, imageName: imageName, darkImageName: darkImageName, portraitImageName: portrait)
       try WidgetStorage.write(JSONEncoder().encode(record), to: directory)
+      if let darkImageName, let scope = data.accountScope {
+        let url = directory.appendingPathComponent(darkImageName)
+        DispatchQueue.main.async {
+          WatchBridge.shared.updateArtwork(vin: data.vin, scope: scope, url: url)
+        }
+      }
       reloadVehicleWidgets()
       invoke.resolve()
     } catch {

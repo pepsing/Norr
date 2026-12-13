@@ -1,0 +1,37 @@
+{
+  "assets": [
+    {
+      "file": "icon-dark.svg",
+      "source": "apps/native/src-tauri/icon.svg",
+      "conversion": "沿用 N 与句点的坐标，透明背景，深色外观使用 #EEEFE9 和 #FF8000。",
+      "sha256": "661871f381098605f4a765a0f95f728729d202cd4cb7e23c25a2418de545d756"
+    },
+    {
+      "file": "gen/apple/Assets.xcassets/AppIcon.appiconset/AppIcon-Dark.png",
+      "source": "apps/native/src-tauri/icon-dark.svg",
+      "conversion": "rsvg-convert icon-dark.svg -o gen/apple/Assets.xcassets/AppIcon.appiconset/AppIcon-Dark.png",
+      "sha256": "657c6684c222579392528115cda24aaf6d802f48cabc9c91df8e07135877a715"
+    },
+    {
+      "file": "gen/android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml",
+      "source": "apps/native/src-tauri/icon.svg",
+      "conversion": "沿用自适应图标的 1344 单位画布，浅色与夜间颜色由 Android 资源选择。Android 13 起同一轮廓也用于单色主题图标。",
+      "sha256": "09866b24c9933d82e8685829205ca8cf728d8ca9288c110166f9561aec593e4e"
+    },
+    {
+      "file": "gen/android/app/src/main/res/values/ic_launcher_background.xml",
+      "source": "apps/native/src-tauri/icon.svg",
+      "sha256": "282b67467e6a88cb6246cebe8b4dc2dad6a8288d94cec403d901df1042cb2d5f"
+    },
+    {
+      "file": "gen/android/app/src/main/res/values-night/ic_launcher.xml",
+      "source": "apps/native/src-tauri/icon-dark.svg",
+      "sha256": "0d59685b6fa4e36cfb4c37513b580d919651778f7668d7cc81de129b2b1bdea1"
+    },
+    {
+      "file": "gen/android/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml",
+      "source": "apps/native/src-tauri/gen/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "sha256": "bacdcd0d1c156827b17a3023ad65892d1ef851de9a5126372d5113ec9bb1f518"
+    }
+  ]
+}

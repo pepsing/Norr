@@ -2021,6 +2021,7 @@ legend {
   background: var(--surface);
 }
 .control-tile[data-active="true"],
+.p4-shortcuts button[data-active="true"],
 .secondary-button[data-active="true"]:not(.control-card *) {
   --ink: var(--control-active-ink);
   --muted: var(--control-active-ink);
@@ -2033,11 +2034,13 @@ legend {
 }
 @media (hover: hover) {
   .control-tile[data-active="true"]:hover:not(:disabled),
+  .p4-shortcuts button[data-active="true"]:hover:not(:disabled),
   .secondary-button[data-active="true"]:not(.control-card *):hover:not(:disabled) {
     background: var(--control-active-hover);
   }
 }
 .control-tile[data-active="true"]:active:not(:disabled),
+.p4-shortcuts button[data-active="true"]:active:not(:disabled),
 .secondary-button[data-active="true"]:not(.control-card *):active:not(:disabled) {
   background: var(--control-active-hover);
 }

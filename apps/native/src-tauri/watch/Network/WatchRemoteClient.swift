@@ -2,12 +2,14 @@ import Combine
 import Foundation
 import Security
 import WatchConnectivity
+import WatchKit
 import WidgetKit
 
 @MainActor
 final class WatchRemoteClient: NSObject, ObservableObject, WCSessionDelegate {
     @Published private(set) var configured = false
     @Published private(set) var cachedSnapshot: WatchSnapshot?
+    @Published private(set) var artwork: UIImage?
     @Published private(set) var notice = ""
     @Published private(set) var pendingAction: String?
     @Published private(set) var phase = "idle"
@@ -380,17 +382,25 @@ final class WatchRemoteClient: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        let context = session.receivedApplicationContext
-        Task { @MainActor in self.receive(context) }
+        Task { @MainActor in self.receive(session.receivedApplicationContext) }
     }
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        Task { @MainActor in self.receive(applicationContext) }
+        Task { @MainActor in self.receive(session.receivedApplicationContext) }
     }
     private func receive(_ context: [String: Any]) {
         guard let data = context["norrAuthorization"] as? Data,
               let grant = try? JSONDecoder().decode(WatchAuthorization.self, from: data),
-              grant.isValid,
-              grant.version > UserDefaults.standard.double(forKey: "watch.authorizationVersion") else { return }
+              grant.isValid else { return }
+        let version = UserDefaults.standard.double(forKey: "watch.authorizationVersion")
+        guard grant.version >= version else { return }
+        let image = (context["norrArtwork"] as? Data).flatMap {
+            $0.count <= 40 * 1024 ? UIImage(data: $0) : nil
+        }
+        // An appearance change reuses the grant so an in-flight command keeps its generation.
+        if grant.version == version {
+            if authorization?.acceptsArtwork(from: grant) == true { artwork = image }
+            return
+        }
         do {
             var commands = pendingCommands
             if grant.accessToken.isEmpty, let authorization {
@@ -417,6 +427,7 @@ final class WatchRemoteClient: NSObject, ObservableObject, WCSessionDelegate {
                 WidgetCenter.shared.reloadAllTimelines()
             }
             authorization = grant.accessToken.isEmpty ? nil : grant
+            artwork = authorization == nil ? nil : image
             loadCurrentPending()
             configured = authorization != nil
             notice = configured ? "已同步 iPhone 登录态" : "已退出登录，请在 iPhone 重新同步"

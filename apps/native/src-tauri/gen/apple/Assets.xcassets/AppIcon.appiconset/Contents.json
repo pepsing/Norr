@@ -1,6 +1,15 @@
 {
   "images" : [
     {
+      "appearances" : [
+        { "appearance" : "luminosity", "value" : "dark" }
+      ],
+      "filename" : "AppIcon-Dark.png",
+      "idiom" : "universal",
+      "platform" : "ios",
+      "size" : "1024x1024"
+    },
+    {
       "size" : "20x20",
       "idiom" : "iphone",
       "filename" : "AppIcon-20x20@2x.png",

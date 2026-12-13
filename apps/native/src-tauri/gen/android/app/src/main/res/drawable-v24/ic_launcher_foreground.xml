@@ -5,10 +5,10 @@
     android:viewportHeight="1344">
     <group android:translateX="160" android:translateY="160">
         <path
-            android:fillColor="#20221F"
+            android:fillColor="@color/ic_launcher_ink"
             android:pathData="M272,742V282h80l300,337V282h80v460h-80L352,405v337z" />
         <path
-            android:fillColor="#A1481B"
+            android:fillColor="@color/ic_launcher_accent"
             android:pathData="M762,674h68v68h-68z" />
     </group>
 </vector>

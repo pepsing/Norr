@@ -275,7 +275,7 @@ catch { assert(CapabilityFailureProtocol.paths == ["/device-platform/user/vehicl
 fixtureTransport.invalidateAndCancel()
 print("Watch P4 network fixtures passed: capability failure preserves reads, missing ownership stops before status requests")
 
-let syncGrant: [String: Any] = ["version": 1, "account": "fixture-account", "vin": "FIXTURE00000000001", "accessToken": "fixture-token", "expiresAt": 1000]
+let syncGrant: [String: Any] = ["version": 1, "account": "fixture-account", "vin": vin, "accessToken": "fixture-token", "expiresAt": 1000]
 var nextGrant = syncGrant
 nextGrant["version"] = 2
 assert(!WatchSyncPolicy.shouldSend(automatic: true, paused: false, current: nextGrant, previous: syncGrant))
@@ -288,6 +288,31 @@ for key in ["account", "vin", "accessToken", "expiresAt"] {
     assert(!WatchSyncPolicy.shouldSend(automatic: true, paused: true, current: changed, previous: syncGrant))
 }
 let clearGrant: [String: Any] = ["version": 3, "account": "", "vin": "", "accessToken": "", "expiresAt": 0]
+let artworkScope = "55b47e1bd7721b5f779ed06721903800d5e9797d2ef285d3e83be0ce3ca167ed"
+assert(WatchSyncPolicy.matches(syncGrant, vin: vin, scope: artworkScope))
+assert(!WatchSyncPolicy.matches(syncGrant, vin: secondVIN, scope: artworkScope))
+assert(!WatchSyncPolicy.matches(syncGrant, vin: vin, scope: nil))
+assert(!WatchSyncPolicy.matches(syncGrant, vin: vin, scope: "other"))
+assert(!WatchSyncPolicy.matches(clearGrant, vin: "", scope: artworkScope))
+assert(authorization.acceptsArtwork(from: authorization))
+assert(!authorization.acceptsArtwork(from: secondVehicle))
+assert(!authorization.acceptsArtwork(from: renewedAuthorization))
+assert(!authorization.acceptsArtwork(from: otherAccount))
+assert(!clear.acceptsArtwork(from: clear))
+
+let vehicles = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .appendingPathComponent("../../../../web/public/images/vehicles").standardizedFileURL
+let files = FileManager.default.enumerator(at: vehicles, includingPropertiesForKeys: nil)!
+let sides = files.compactMap { $0 as? URL }.filter { $0.lastPathComponent.hasSuffix("-side-cutout.webp") }
+assert(sides.count >= 80)
+var largest = 0
+for side in sides {
+    guard let image = WatchSyncPolicy.thumbnail(side) else { fatalError("Missing thumbnail: \(side.lastPathComponent)") }
+    assert(image.starts(with: [137, 80, 78, 71]) && image.count <= 40 * 1024)
+    largest = max(largest, image.count)
+}
+assert(WatchSyncPolicy.thumbnail(vehicles.appendingPathComponent("missing.webp")) == nil)
+print("Watch artwork fixtures passed: \(sides.count) cutouts, largest PNG \(largest) bytes")
 assert(WatchSyncPolicy.shouldSend(automatic: true, paused: false, current: clearGrant, previous: syncGrant))
 assert(WatchSyncPolicy.shouldSend(automatic: true, paused: false, current: syncGrant, previous: clearGrant))
 print("Watch automatic sync fixtures passed: initial, deduplication, renewal, account/vehicle change, pause, manual retry, clear")
