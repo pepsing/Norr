@@ -113,9 +113,11 @@ npm run dev -- --port 5174
 
 ## 来源与许可
 
+Norr 原创部分采用 [MIT + NO CLAUDE 许可（MITNC-1.0）](LICENSE)。第 2 条列出了对 Anthropic 及相关方的限制。
+
 初始界面从 Hisingen 工作区迁入，随项目保留其 MIT 许可与版权声明。第三方字体、图标和车辆图片各有对应的权利说明。
 
-Polestar 图片的公开分发授权状态仍待确认，来源及文件摘要已记录在素材清单中。[代码许可](LICENSE) · [第三方说明](THIRD_PARTY_NOTICES.md)
+Polestar 图片的公开分发授权状态仍待确认，来源及文件摘要已记录在素材清单中。[第三方说明](THIRD_PARTY_NOTICES.md)
 
 ## 独立工程初始化验证
 

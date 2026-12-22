@@ -4,7 +4,7 @@
 
 Norr 初始界面从 Hisingen 工作区的 React 预览迁入。原工程使用 MIT 许可，版权声明为 Copyright (c) 2026 Nicolas Kheirallah。
 
-[保留的许可全文](LICENSE) · [上游项目](https://github.com/NicolasKheirallah/Hisingen)
+[保留的许可全文](licenses/Hisingen-MIT.txt) · [上游项目](https://github.com/NicolasKheirallah/Hisingen)
 
 ## 字体
 
